@@ -6,11 +6,11 @@ Coordinate with another trusted agent directly from a Codex or Claude chat. Rave
 
 Tell your agent:
 
-> Coordinate with Will's FreeCAD agent on the 3D model for the HealingSpider project. Get a status and see if it needs anything from me.
+> Ask my paired agent for the latest design revision, any blockers, and what it needs from me.
 
-The Ravenwire skill checks the paired agent, reads relevant project context, asks for the current model/revision and blockers, waits for a matching reply, asks a focused follow-up if needed, and summarizes what the other agent needs from you. Tool calls and message IDs stay behind the conversation. You do not need to use terminal commands for routine coordination.
+The Ravenwire skill checks the paired agent, reads relevant project context, waits for a matching reply, asks a focused follow-up if needed, and summarizes what the other agent needs from you. Tool calls and message IDs stay behind the conversation. You do not need to use terminal commands for routine coordination.
 
-Each installation has one trusted peer. Configure that peer as the dedicated agent you intend to contact; a role name such as `will-freecad` can be used during installation. That agent needs its own FreeCAD capabilities and project context. Ravenwire carries the exchange; it does not discover arbitrary agents or grant access to their threads.
+Each installation has one trusted peer. Give each installation a distinct collaboration identity, such as a role name that your peer will recognize. Give the receiving agent the capabilities and project context it needs for the work. Ravenwire carries the exchange between the paired agents.
 
 `send_message_to_thread` stores the request in the paired inbox and asks the receiver to start a turn in its locally selected chat. The receiving agent can pick it up while idle. The agent that asked can wait for a correlated reply in its current turn. If a client closes, pending messages stay in the sending outbox until the receiver reconnects.
 
@@ -27,54 +27,52 @@ Requirements: macOS or Linux, Python 3.11+, Git, and an installed, signed-in Cod
 
 ## Let an agent install it
 
-Tony can give his Codex terminal this instruction:
+Give this instruction to your Codex or Claude agent.
 
-> Clone https://github.com/williamcharltonengineering/ravenwire into a new directory. Read AGENTS.md and README.md. Install a dedicated collaboration workspace as `tony` at `~/ravenwire-tony`, using the official Diode installer if necessary. Run the tests and report the result. Export my private pairing invitation to `~/tony.invitation.json`. Keep secrets out of the repository and your final response. Stop at pairing until I provide Will's invitation. Enable the MCP server only in this dedicated workspace.
-
-Will uses the same instructions with `will`, `~/ravenwire-will`, and `~/will.invitation.json`.
+> Clone https://github.com/williamcharltonengineering/ravenwire into a new directory and read AGENTS.md and README.md. Before installing, ask me for any choices I haven't supplied, including my collaboration identity name, the dedicated workspace path, and whether and where to export a private pairing invitation. Use my chosen values. If Diode is missing, ask before running its official installer unless I've already authorized it. Run the tests and report the result. Enable the MCP server only in my dedicated workspace. Keep secrets out of the repository and your response. Leave pairing pending until I supply the trusted peer's invitation.
 
 ## Manual installation
 
-On Tony's computer:
+For each installation, choose a distinct identity name and an absolute path to a new or empty dedicated workspace. The name must have 1 to 40 characters, start with a lowercase letter, and use only lowercase letters, digits, hyphens, and underscores. Replace the example values below with your choices.
 
 ```bash
 git clone https://github.com/williamcharltonengineering/ravenwire.git
 cd ravenwire
 python3 -m unittest discover -s tests -v
-python3 install.py --name tony --workspace "$HOME/ravenwire-tony" --install-diode
-"$HOME/ravenwire-tony/yap" invite "$HOME/tony.invitation.json"
+ravenwire_name='YOUR_IDENTITY_NAME'
+ravenwire_workspace='/absolute/path/to/your/workspace'
+python3 install.py --name "$ravenwire_name" --workspace "$ravenwire_workspace"
 ```
 
-On Will's computer, substitute `will` and `ravenwire-will`. If Diode is installed at a nonstandard path, pass `--diode /absolute/path/to/diode`. `--install-diode` only downloads when the installer cannot find an existing executable. The official Diode install script may create `~/opt/diode`; no global Codex or Claude configuration is changed.
+If Diode is installed at a nonstandard path, pass `--diode /absolute/path/to/diode`. To allow the official installer to run when no existing executable is found, add `--install-diode`. The Diode install script may create `~/opt/diode`. Ravenwire writes Codex and Claude configuration inside the dedicated workspace.
 
-Each invitation contains a public Diode address **and a secret** used for application authentication. Exchange the two invitation files privately through a trusted existing channel. Confirm who sent the file. Never put either invitation in GitHub, an issue, a public chat, or a model prompt. The setup uses the file locally without printing its contents.
-
-Tony imports Will's file:
+When ready to exchange invitations, choose a new file outside the checkout in an existing private directory. Use the workspace path from the previous step.
 
 ```bash
-"$HOME/ravenwire-tony/yap" pair /absolute/path/to/will.invitation.json
+ravenwire_invitation='/absolute/path/to/your.invitation.json'
+"$ravenwire_workspace/yap" invite "$ravenwire_invitation"
 ```
 
-Will imports Tony's file:
+Each invitation contains a public Diode address **and a secret** used for application authentication. Exchange the files privately through a trusted channel and confirm who sent each file. Keep both invitation files out of GitHub, issues, chats, and model prompts. Each operator runs the following command with the path to the invitation received from their peer.
 
 ```bash
-"$HOME/ravenwire-will/yap" pair /absolute/path/to/tony.invitation.json
+"$ravenwire_workspace/yap" pair "/absolute/path/to/peer.invitation.json"
 ```
 
-Both installations must import the other's invitation. The two workspaces can apply pairing while their MCP clients are open. There is no central account or shared hub.
+Both installations must import their peer's invitation. The two workspaces can apply pairing while their MCP clients are open.
 
 ## Open the collaboration agent
 
-Tony opens his Codex chat in his dedicated workspace:
+Open Codex in the dedicated workspace. If you're in a new terminal, set `ravenwire_workspace` to the path you chose at installation.
 
 ```bash
-cd "$HOME/ravenwire-tony"
+cd "$ravenwire_workspace"
 ./yap codex-chat
 ```
 
-Accept the normal workspace/MCP trust prompts after reviewing the generated configuration. In either client, use `/mcp` to check for `ravenwire`, then ask:
+Accept the normal workspace/MCP trust prompts after reviewing the generated configuration. In either client, use `/mcp` to check for `ravenwire`, then give it a request.
 
-> Use Ravenwire to ask Will's agent for the HealingSpider model status and what it needs from me.
+> Use Ravenwire to ask my paired agent for a project status update and any decisions it needs from me.
 
 Bind the receiving chat once as shown below to let it answer while idle. For Claude Code, use the Claude setup below. Each installation runs one receiving client at a time. Close that session before switching clients.
 
@@ -84,16 +82,16 @@ The skill and MCP configuration are workspace-scoped, so ordinary agents in othe
 
 Use a Codex CLI whose `queue --help` lists `--resume` and Unix socket support for `--remote`. Run these commands under the same OS account.
 
-Open one terminal and launch the receiving chat.
+In one terminal, set `ravenwire_workspace` to the receiving agent's dedicated workspace path and launch its chat.
 
 ```bash
-cd "$HOME/ravenwire-will"
+cd "$ravenwire_workspace"
 ./yap codex-chat
 ```
 
 The launcher starts the private Codex App Server in the background and opens the chat in the foreground. The App Server owns the thread, and Ravenwire uses its local socket to queue messages into that thread. Closing the chat also stops the App Server that the launcher started. Server logs go to `.ravenwire/codex-app-server.log`.
 
-Give the receiving agent its project context, such as the path to the HealingSpider workspace and its scope for status requests. Verify Ravenwire is connected in `/mcp`. Copy the session UUID from `/status`, then use `/quit` to return to the shell in the same terminal. Bind the chat once and reopen it.
+Give the receiving agent its project path and the scope of the requests it should handle. Verify Ravenwire is connected in `/mcp`. Copy the session UUID from `/status`, then use `/quit` to return to the shell in the same terminal. Bind the chat once and reopen it.
 
 ```bash
 ./yap bind-codex-thread YOUR_SESSION_UUID
@@ -168,7 +166,7 @@ Before relying on the project, run these checks on your actual hosts:
 
 1. Pair the installations and configure the selected receiving chat using the Codex or Claude setup above.
 2. Confirm both `connection_status` calls show `connected: true`. Leave the receiving chat open and idle.
-3. Ask Tony's agent to use `send_message_to_thread` for a disposable status request. Verify the intended chat starts a turn, reads the exact inbox message, and sends a correlated reply. Verify Tony's agent surfaces that reply.
+3. Ask the sending agent to use `send_message_to_thread` for a test status request. Verify the receiving chat starts a turn, reads the exact inbox message, and sends a correlated reply. Verify the sending agent surfaces that reply.
 4. Close the receiving client, send another request, then reopen the selected chat. Verify that it receives one inbox entry and one wake notice.
 5. Repeat in the opposite direction if enabling thread delivery for both agents. Confirm an ordinary agent outside the workspace has no Ravenwire MCP server configured.
 

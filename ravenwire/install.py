@@ -99,7 +99,8 @@ def generated_files(workspace, state, runtime, python):
 
 def install(name, workspace, diode=None, allow_download=False, listen_port=18770, bind_port=18771):
     if not NAME.fullmatch(name):
-        raise ValueError("Use a lowercase name such as will or tony (letters, digits, - and _).")
+        raise ValueError("Use a name of 1 to 40 characters starting with a lowercase letter. "
+                         "Use only lowercase letters, digits, hyphens, and underscores.")
     if (type(listen_port) is not int or type(bind_port) is not int
             or not 1024 <= listen_port <= 65535 or not 1024 <= bind_port <= 65535
             or listen_port == bind_port):
@@ -168,8 +169,9 @@ def finish_install(name, workspace, state, marker, diode, allow_download, listen
 
 def main():
     parser = argparse.ArgumentParser(description="Install a dedicated Codex/Claude collaboration workspace.")
-    parser.add_argument("--name", required=True)
-    parser.add_argument("--workspace", required=True, type=Path)
+    parser.add_argument("--name", required=True, help="Your local collaboration identity name.")
+    parser.add_argument("--workspace", required=True, type=Path,
+                        help="Path to your dedicated collaboration workspace.")
     parser.add_argument("--diode", help="Use an existing Diode executable.")
     parser.add_argument("--install-diode", action="store_true", help="Run the official Diode installer if no CLI is found.")
     parser.add_argument("--listen-port", type=int, default=18770)

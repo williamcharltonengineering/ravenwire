@@ -362,6 +362,43 @@ class InstallTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_cli_requires_explicit_name_and_workspace(self):
+        command = [sys.executable, str(ROOT / "install.py"), "--diode", str(self.diode)]
+        for option, remaining in (
+            ("--name", ["--workspace", str(self.workspace)]),
+            ("--workspace", ["--name", "design-agent_2"]),
+        ):
+            with self.subTest(option=option):
+                result = subprocess.run([*command, *remaining], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(f"arguments are required: {option}", result.stderr)
+                self.assertFalse(self.workspace.exists())
+
+    def test_cli_uses_custom_name_workspace_and_invitation_paths(self):
+        name = "design-agent_2"
+        workspace = self.root / "Design Workspace"
+        invitation = self.root / "Design Pairing.invitation.json"
+        result = subprocess.check_output([
+            sys.executable, str(ROOT / "install.py"), "--name", name,
+            "--workspace", str(workspace), "--diode", str(self.diode),
+        ], text=True)
+        self.assertEqual(Path(json.loads(result)["workspace"]), workspace)
+
+        codex = tomllib.loads((workspace / ".codex/config.toml").read_text())
+        claude = json.loads((workspace / ".mcp.json").read_text())
+        state = workspace / ".ravenwire"
+        args = [str(state / "runtime/run.py"), "--config", str(state / "config.json"), "mcp"]
+        self.assertEqual(codex["mcp_servers"]["ravenwire"]["args"], args)
+        self.assertEqual(claude["mcpServers"]["ravenwire"]["args"], args)
+
+        helper = workspace / "yap"
+        status = json.loads(subprocess.check_output([helper, "status"], text=True))
+        self.assertEqual(status["name"], name)
+        self.assertIsNone(status["peer"])
+        subprocess.run([helper, "invite", invitation], check=True, capture_output=True)
+        self.assertEqual(invitation.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(json.loads(invitation.read_text())["name"], name)
+
     def test_install_and_repeat_preserve_identity_and_pairing(self):
         result = install("will", self.workspace, str(self.diode))
         config = Path(result["config"])

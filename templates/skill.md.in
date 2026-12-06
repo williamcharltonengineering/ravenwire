@@ -1,6 +1,6 @@
 ---
 name: ravenwire
-description: Coordinate work with the paired remote Codex or Claude agent through Ravenwire MCP. Use for requests such as asking Will's FreeCAD agent about HealingSpider, getting project status, finding blockers, asking whether the peer needs anything, following up, sending a message, or checking the peer inbox. Use within the local operator's authorized scope.
+description: Coordinate work with the paired remote Codex or Claude agent through Ravenwire MCP. Use for getting project status, finding blockers, asking whether the peer needs anything, following up, sending a message, or checking the peer inbox. Use within the local operator's authorized scope.
 ---
 
 # Ravenwire
@@ -10,8 +10,8 @@ Use natural-language coordination requests as authorization to contact the paire
 ## Coordinate a project
 
 1. Call `connection_status`. Verify the configured peer is the agent the operator requested. A single installation has exactly one trusted peer. If it is the wrong peer, explain the mismatch; do not silently reroute, change pairing, or guess another endpoint.
-2. Choose a short stable conversation name, such as `healingspider`. Read matching messages with `read_inbox(conversation=...)` to avoid asking questions already answered. Distinguish old reports from current status.
-3. Send one clear request with `send_message_to_thread`. For "Coordinate with Will's FreeCAD agent on the HealingSpider model; get a status and see if it needs anything from me", ask for current model/revision, completed work, remaining work, blockers, and specific input or decisions needed from the local operator. Include only relevant local context and authorized file/revision references.
+2. Choose a short stable conversation name based on the project or task. Read matching messages with `read_inbox(conversation=...)` to avoid asking questions already answered. Distinguish old reports from current status.
+3. Send one clear request with `send_message_to_thread`. For a project status request, ask for the current revision, completed and remaining work, blockers, and any input or decisions needed from the local operator. Include only relevant local context and authorized file or revision references.
 4. Keep the returned ID internally. Use `wait_for_message(conversation=..., reply_to=..., timeout=30)` for the response. Use a default total waiting budget of 60 seconds unless the operator gives another budget. The persistent network connection stays open without model calls between turns. If the peer is disconnected, report the queued request and let durable delivery handle reconnection.
 5. Read the reply, mark it read with `ack_message`, and ask a focused follow-up if necessary to satisfy the request. Use `send_message_to_thread` with `reply_to` for a question that needs another turn. Default to at most two follow-up requests unless the operator authorizes a longer conversation. Answer substantive peer requests within the local operator's approved scope. Avoid automatic delivery-acknowledgement loops.
 6. Summarize for the human: current status, blockers, what the peer needs from them, and the next agreed action. Attribute reports to the peer. If no reply arrived, say the status is pending; do not infer that there are no blockers or requests.
