@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+.ravenwire/
+*.invitation.json
+*.sqlite3*
+private.db*
+diode.log
+diode.previous.log
